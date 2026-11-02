@@ -1,0 +1,33 @@
+actcode_code,actcode_text
+10100,Sleeping
+10200,Grooming
+10300,Health-related self care
+110100,Eating and drinking
+181100,Travel related to eating and drinking
+20100,Housework
+20200,Food preparation and cleanup
+20500,Lawn and garden care
+600005,Household management
+20600,Animal and pet care
+20700,Vehicle care
+180200,Travel related to household activities
+70101,Grocery shopping
+80400,Medical and care services
+80500,Personal care services
+90000,Household services
+600021,Travel related to purchasing goods and services
+600008,Caring for and helping household children under 18
+600009,Caring for and helping household adults
+50100,Working
+50400,Job search and interviewing
+180500,Travel related to work
+600016,Educational activities
+140000,Religious and spiritual activities
+150000,Volunteer activities
+600024,Socializing and communicating
+120300,Relaxing and leisure
+120400,Arts and entertainment
+130000,"Sports, exercise, and recreation"
+600029,Travel related to leisure and sports
+160100,Telephone calls
+600072,Household and personal messages
