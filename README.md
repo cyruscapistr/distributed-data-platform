@@ -2,23 +2,20 @@
 
 ## PostgreSQL
 
-### Create and start Docker containers
+### Create Docker containers
 ```
 cd postgresql
 
-Create and start container
+Create and start containers
 docker compose up -d
 
-Start container
-docker compose start
-
-Check container is running
+Check containers are running
 docker compose ps
 ```
 
-### Connect to PostgreSQL
+### Connect to postgres-primary
 ```
-docker exec -it pg psql -U postgres -d postgres
+docker exec -it postgres-primary psql -U postgres -d postgres
 ```
 
 ### List all tables
@@ -43,19 +40,51 @@ UNION ALL
 SELECT 'male_time_weekend' AS table_name, COUNT(*) FROM male_time_weekend;
 ```
 
+### Verify publication was created in postgres-primary
+```
+SELECT * FROM pg_publication;
+```
+
+### Confirm all tables are included for logical replication
+```
+SELECT * FROM pg_publication_tables;
+```
+
 ### Exist postgres
 ```
 \q
 ```
 
-### Stop and remove Docker containers
+### Connect to postgres-replica-1
 ```
-Stop container
-docker compose stop
+docker exec -it postgres-replica-1 psql -U postgres -d postgres
+```
 
-Stop and remove container
+### Verify subscription was created in postgres-replica-1
+```
+SELECT * FROM pg_subscription;
+```
+
+### Exist postgres
+```
+\q
+```
+
+### Connect to postgres-replica-2
+```
+docker exec -it postgres-replica-2 psql -U postgres -d postgres
+```
+
+### Verify subscription was created in postgres-replica-2
+```
+SELECT * FROM pg_subscription;
+```
+
+### Stop Docker containers
+```
+Stop and remove containers
 docker compose down
 
-Stop and remove container and remove data
+Stop and remove containers and remove data volumes
 docker compose down -v
 ```
