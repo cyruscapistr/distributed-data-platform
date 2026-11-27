@@ -3,6 +3,8 @@ services:
   postgres-primary:
     image: postgres:18
     container_name: postgres-primary
+    networks:
+      - final-network
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -37,6 +39,8 @@ services:
   postgres-replica-1:
     image: postgres:18
     container_name: postgres-replica-1
+    networks:
+      - final-network
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -53,6 +57,8 @@ services:
   postgres-replica-2:
     image: postgres:18
     container_name: postgres-replica-2
+    networks:
+      - final-network
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -69,3 +75,7 @@ volumes:
   postgres-primary-data:
   postgres-replica-1-data:
   postgres-replica-2-data:
+
+networks:
+  final-network:
+    external: true

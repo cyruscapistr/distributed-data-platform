@@ -1,10 +1,9 @@
-
 services:
   kafka1:
     image: confluentinc/cp-kafka:7.8.3
     hostname: kafka1
     networks:
-      - kafka-cluster
+      - final-network
     ports:
       - "9094:9094"
     environment:
@@ -27,7 +26,7 @@ services:
     image: confluentinc/cp-kafka:7.8.3
     hostname: kafka2
     networks:
-      - kafka-cluster
+      - final-network
     ports:
       - "9095:9095"
     environment:
@@ -50,7 +49,7 @@ services:
     image: confluentinc/cp-kafka:7.8.3
     hostname: kafka3
     networks:
-      - kafka-cluster
+      - final-network
     ports:
       - "9096:9096"
     environment:
@@ -69,68 +68,73 @@ services:
     volumes:
       - kafka3_data:/var/lib/kafka/data
 
-  kafka-ui:
-    image: provectuslabs/kafka-ui:latest
-    ports:
-      - "8080:8080"
-    depends_on:
-      - kafka1
-      - kafka2
-      - kafka3
-    networks:
-      - kafka-cluster
-    environment:
-      KAFKA_CLUSTERS_0_NAME: local
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+  # kafka-ui:
+  #   image: provectuslabs/kafka-ui:latest
+  #   ports:
+  #     - "8080:8080"
+  #   depends_on:
+  #     - kafka1
+  #     - kafka2
+  #     - kafka3
+  #   networks:
+  #     - final-network
+  #   environment:
+  #     KAFKA_CLUSTERS_0_NAME: local
+  #     KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:9092,kafka2:9092,kafka3:9092
   
-  mysql:
-    image: mysql:8.0
-    hostname: mysql
-    networks:
-      - kafka-cluster
-    ports:
-      - "3306:3306"
-    environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
-      MYSQL_DATABASE: SENG691FinalProject
-      MYSQL_USER: debezium
-      MYSQL_PASSWORD: debeziumpw
-    command:
-      - --server-id=1
-      - --log-bin=mysql-bin
-      - --binlog-format=ROW
-      - --binlog-row-image=FULL
-    volumes:
-      - mysql_data:/var/lib/mysql
+  # mysql:
+  #   image: mysql:8.0
+  #   hostname: mysql
+  #   networks:
+  #     - final-network
+  #   ports:
+  #     - "3306:3306"
+  #   environment:
+  #     MYSQL_ROOT_PASSWORD: rootpassword
+  #     MYSQL_DATABASE: SENG691FinalProject
+  #     MYSQL_USER: debezium
+  #     MYSQL_PASSWORD: debeziumpw
+  #   command:
+  #     - --server-id=1
+  #     - --log-bin=mysql-bin
+  #     - --binlog-format=ROW
+  #     - --binlog-row-image=FULL
+  #   volumes:
+  #     - mysql_data:/var/lib/mysql
 
-  debezium:
-    image: quay.io/debezium/connect:3.6.3.Final
-    hostname: debezium
+  # set up debezium for cdc
+  debezium-connect:
+    image: quay.io/debezium/connect:3.7.1.Final
+    container_name: debezium-connect
     networks:
-      - kafka-cluster
+      - final-network
     ports:
       - "8083:8083"
     environment:
       BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
       GROUP_ID: debezium-connect-cluster
-      CONFIG_STORAGE_TOPIC: debezium_connect_configs
-      OFFSET_STORAGE_TOPIC: debezium_connect_offsets
-      STATUS_STORAGE_TOPIC: debezium_connect_statuses
+      CONFIG_STORAGE_TOPIC: connect-configs
+      OFFSET_STORAGE_TOPIC: connect-offsets
+      STATUS_STORAGE_TOPIC: connect-status
       CONFIG_STORAGE_REPLICATION_FACTOR: 3
       OFFSET_STORAGE_REPLICATION_FACTOR: 3
       STATUS_STORAGE_REPLICATION_FACTOR: 3
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+    restart: unless-stopped
     depends_on:
       - kafka1
       - kafka2
       - kafka3
-      - mysql
-
-networks:
-  kafka-cluster:
-    driver: bridge
 
 volumes:
   kafka1_data:
   kafka2_data:
   kafka3_data:
   mysql_data:
+
+networks:
+  final-network:
+    external: true

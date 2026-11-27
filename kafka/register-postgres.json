@@ -1,0 +1,25 @@
+{
+  "name": "postgres-cdc-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "tasks.max": "1",
+
+    "database.hostname": "postgres-primary",
+    "database.port": "5432",
+    "database.user": "debezium",
+    "database.password": "dbz_password",
+    "database.dbname": "postgres",
+
+    "topic.prefix": "postgres",
+
+    "plugin.name": "pgoutput",
+
+    "slot.name": "debezium_slot",
+    "publication.name": "my_publication",
+    "publication.autocreate.mode": "disabled",
+
+    "snapshot.mode": "initial",
+
+    "schema.include.list": "public"
+  }
+}

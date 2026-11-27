@@ -80,6 +80,59 @@ docker exec -it postgres-replica-2 psql -U postgres -d postgres
 SELECT * FROM pg_subscription;
 ```
 
+### Verify logical replication is working
+```
+Connect to postgres-primary
+docker exec -it postgres-primary psql -U postgres -d postgres
+
+Insert a record in the activities table
+INSERT INTO activities (actcode_code, actcode_text) VALUES (600080, 'test');
+
+Exist postgres
+\q
+
+Connect to postgres-replica-1
+docker exec -it postgres-replica-1 psql -U postgres -d postgres
+
+Verify data was replicated by subscriber (postgres-replica-1)
+SELECT * FROM activities WHERE actcode_code = 600080;
+
+Exist postgres
+\q
+
+Connect to postgres-primary
+docker exec -it postgres-primary psql -U postgres -d postgres
+
+Delete the previously created record from the activities table
+DELETE FROM activities WHERE actcode_code = 600080;
+
+Exist postgres
+\q
+
+Connect to postgres-replica-2
+docker exec -it postgres-replica-2 psql -U postgres -d postgres
+
+Verify data was replicated by subscriber (postgres-replica-2)
+SELECT * FROM activities WHERE actcode_code = 600080;
+
+Exist postgres
+\q
+```
+
+## Kafka Cluster
+
+### Create Docker containers
+```
+cd ..
+cd kafka
+
+Create and start containers
+docker compose up -d
+
+Check containers are running
+docker compose ps
+```
+
 ### Stop Docker containers
 ```
 Stop and remove containers
