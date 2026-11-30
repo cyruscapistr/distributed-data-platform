@@ -13,6 +13,13 @@ Check containers are running
 docker compose ps
 ```
 
+### Create network in Docker
+```
+docker network create final-network
+
+NOTE: Only do this once.
+```
+
 ### Connect to postgres-primary
 ```
 docker exec -it postgres-primary psql -U postgres -d postgres
@@ -62,7 +69,7 @@ docker exec -it postgres-replica-1 psql -U postgres -d postgres
 
 ### Verify subscription was created in postgres-replica-1
 ```
-SELECT * FROM pg_subscription;
+SELECT subname, subenabled FROM pg_subscription;
 ```
 
 ### Exist postgres
@@ -77,7 +84,7 @@ docker exec -it postgres-replica-2 psql -U postgres -d postgres
 
 ### Verify subscription was created in postgres-replica-2
 ```
-SELECT * FROM pg_subscription;
+SELECT subname, subenabled FROM pg_subscription;
 ```
 
 ### Verify logical replication is working
@@ -131,6 +138,69 @@ docker compose up -d
 
 Check containers are running
 docker compose ps
+```
+
+### Verify the brokers in kafka cluster
+```
+docker exec kafka-1 /opt/kafka/bin/kafka-cluster.sh api-versions --bootstrap-server kafka-1:19092
+
+There should be broker information for all three brokers.
+```
+
+### List all topics
+```
+docker compose exec kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:19092 --list
+
+There should be no topics related to postgres.
+```
+
+### Register the connector
+```
+curl.exe -X POST -H "Content-Type: application/json" --data @postgres-connector.json http://localhost:8083/connectors
+```
+
+### Verify the connector is running
+```
+curl http://localhost:8083/connectors/postgres-connector/status
+```
+### List all topics
+```
+docker compose exec kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:19092 --list
+
+There should be seven topics related to postgres.
+```
+
+### Describe the postgres.public.female_time_all topic
+```
+docker exec kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:19092 --describe --topic postgres.public.female_time_all
+```
+
+### Start a Kafka consumer for postgres.public.activities
+```
+docker exec -it kafka-1 /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka-1:19092 --topic postgres.public.activities --from-beginning
+
+This command connects to Kafka and subscribes to the postgres.public.activities topic, displaying all messages as they arrive.
+```
+
+### Test CDC
+```
+Connect to postgres-primary in a new terminal
+docker exec -it postgres-primary psql -U postgres -d postgres
+
+Insert a record in the activities table
+INSERT INTO activities (actcode_code, actcode_text) VALUES (600080, 'test');
+
+In the consumer terminal, a JSON message appear. Look for "op" value, which should be "c" for create, and the "after" object, which is the new state of the row in the message.
+
+Update the created record in the activities table
+UPDATE activities SET actcode_text = 'cdc test' WHERE actcode_code = 600080;
+
+In the consumer terminal, a JSON message appear. Look for for "op" value, which should be "u" for update, and the "after" object, which is the new state of the row in the message.
+
+Delete the created record in the activities table
+DELETE FROM activities WHERE actcode_code = 600080;
+
+In the consumer terminal, a JSON message appear. Look for for "op" value, which should be "d" for delete, and the "after" object, which should be null.
 ```
 
 ### Stop Docker containers
