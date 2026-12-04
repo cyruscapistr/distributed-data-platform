@@ -131,7 +131,7 @@ Exist postgres
 ### Create Docker containers
 ```
 cd ..
-cd kafka
+cd kafka-cluster
 
 Create and start containers
 docker compose up -d
@@ -201,6 +201,20 @@ Delete the created record in the activities table
 DELETE FROM activities WHERE actcode_code = 600080;
 
 In the consumer terminal, a JSON message appear. Look for for "op" value, which should be "d" for delete, and the "after" object, which should be null.
+```
+
+## Apache Iceberg
+
+### Create Docker containers
+```
+cd ..
+cd apache-iceberg
+
+Create and start containers
+docker compose up -d
+
+Check containers are running
+docker compose ps
 ```
 
 ### Stop Docker containers

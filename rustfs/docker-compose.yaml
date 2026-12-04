@@ -1,119 +1,43 @@
-#Following the RustFS multi-node deployment documentation, we have to configure
-#four servers (hostname: node1-4), each with four storage directories (rustfs0-rustfs3).
-#This is initialized in RUSTFS_VOLUMES, resulting in a total of 16 storage endpoints in our cluster.
-#Reference: https://docs.rustfs.com/en/installation/linux/multiple-node-multiple-disk
+services:
+  # Runs once to ensure the volume is writable by RustFS (UID 10001)
+  volume-permission-helper:
+    image: alpine:3.24
+    container_name: rustfs-perms
+    volumes:
+      - rustfs-data:/data
+    command: sh -c 'chown -R 10001:10001 /data && echo "Volume permissions ready"'
+    restart: "no"
 
-  services:
-    #rustfs node 1
-    node1:
-      image: rustfs/rustfs:latest
-      container_name: node-1
-      networks:
-        - final-network
-      #'hostname' referenced in RUSTFS_VOLUMES to identify and communicate with each node in the cluster.
-      hostname: node1
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    container_name: rustfs
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    networks:
+      - final-network
+    environment:
+      RUSTFS_ACCESS_KEY: "rustfsadmin"
+      RUSTFS_SECRET_KEY: "rustfsadmin"
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+    restart: unless-stopped
+    volumes:
+      - rustfs-data:/data
+    depends_on:
+      volume-permission-helper:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:9000/health/ready || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
 
-      #Delete this later. Once we implement Apache Iceberg, we wont need 'ports' section to manually do testing through RustFS console 
-      ports:
-       - "127.0.0.1:9000:9000"
-       - "127.0.0.1:9001:9001"
+volumes:
+  rustfs-data:
 
-      environment:
-        RUSTFS_ACCESS_KEY: "rustfs"
-        RUSTFS_SECRET_KEY: "rustfspw"
-        RUSTFS_ADDRESS: ":9000"
-        RUSTFS_CONSOLE_ADDRESS: ":9001"
-        RUSTFS_CONSOLE_ENABLE: "true"
-        RUSTFS_OBS_LOGGER_LEVEL: error
-        RUSTFS_OBS_LOG_DIRECTORY: "/tmp/log/rustfs/"
-        RUSTFS_VOLUMES: "http://node{1...4}:9000/data/rustfs{0...3}"
-
-        #Bypass error(local erasure endpoints must use distinct physical disks) because this project is being tested locally
-        RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
-      
-      restart: unless-stopped
-      volumes:
-        - rustfs-1-data:/data
-
-    #rustfs node 2
-    node2:
-      image: rustfs/rustfs:latest
-      container_name: node-2
-      networks:
-        - final-network
-      hostname: node2
-
-      environment:
-        RUSTFS_ACCESS_KEY: "rustfs"
-        RUSTFS_SECRET_KEY: "rustfspw"
-        RUSTFS_ADDRESS: ":9000"
-        RUSTFS_CONSOLE_ADDRESS: ":9001"
-        RUSTFS_CONSOLE_ENABLE: "true"
-        RUSTFS_OBS_LOGGER_LEVEL: error
-        RUSTFS_OBS_LOG_DIRECTORY: "/tmp/log/rustfs/"
-        RUSTFS_VOLUMES: "http://node{1...4}:9000/data/rustfs{0...3}"
-
-        RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
-
-      restart: unless-stopped
-      volumes:
-        - rustfs-2-data:/data
-
-    #rustfs node 3
-    node3:
-      image: rustfs/rustfs:latest
-      container_name: node-3
-      networks:
-        - final-network
-      hostname: node3
-
-      environment:
-        RUSTFS_ACCESS_KEY: "rustfs"
-        RUSTFS_SECRET_KEY: "rustfspw"
-        RUSTFS_ADDRESS: ":9000"
-        RUSTFS_CONSOLE_ADDRESS: ":9001"
-        RUSTFS_CONSOLE_ENABLE: "true"
-        RUSTFS_OBS_LOGGER_LEVEL: error
-        RUSTFS_OBS_LOG_DIRECTORY: "/tmp/log/rustfs/"
-        RUSTFS_VOLUMES: "http://node{1...4}:9000/data/rustfs{0...3}"
-
-        RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
-
-      restart: unless-stopped
-      volumes:
-        - rustfs-3-data:/data
-
-    #rustfs node 4
-    node4:
-      image: rustfs/rustfs:latest
-      container_name: node-4
-      networks:
-        - final-network
-      hostname: node4
-
-      environment:
-        RUSTFS_ACCESS_KEY: "rustfs"
-        RUSTFS_SECRET_KEY: "rustfspw"
-        RUSTFS_ADDRESS: ":9000"
-        RUSTFS_CONSOLE_ADDRESS: ":9001"
-        RUSTFS_CONSOLE_ENABLE: "true"
-        RUSTFS_OBS_LOGGER_LEVEL: error
-        RUSTFS_OBS_LOG_DIRECTORY: "/tmp/log/rustfs/"
-        RUSTFS_VOLUMES: "http://node{1...4}:9000/data/rustfs{0...3}"
-
-        RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
-
-      restart: unless-stopped
-      volumes:
-        - rustfs-4-data:/data        
-  volumes:
-    rustfs-1-data:
-    rustfs-2-data:
-    rustfs-3-data:
-    rustfs-4-data:
-  
-  networks:
-    final-network:
-      external: true
-
-      
+networks:
+  final-network:
+    external: true

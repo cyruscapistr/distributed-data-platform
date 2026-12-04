@@ -14,6 +14,10 @@
     "publication.autocreate.mode": "disabled",
     "slot.name": "postgres_slot",
     "schema.include.list": "public",
-    "snapshot.mode": "initial"
+    "snapshot.mode": "initial",    
+    "transforms": "unwrap",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.delete.tombstone.handling.mode": "rewrite",
+    "transforms.unwrap.add.fields": "op,lsn,source.ts_ms"
   }
 }

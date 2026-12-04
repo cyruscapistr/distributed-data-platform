@@ -1,0 +1,113 @@
+#Following the RustFS multi-node deployment documentation, we have to configure
+#four servers (hostname: node1-4), each with four storage directories (rustfs0-rustfs3).
+#This is initialized in RUSTFS_VOLUMES, resulting in a total of 16 storage endpoints in our cluster.
+#Reference: https://docs.rustfs.com/en/installation/linux/multiple-node-multiple-disk
+
+services:
+  rustfs-1:
+    image: rustfs/rustfs:1.0.7
+    container_name: rustfs-1
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    networks:
+      - final-network
+    environment:
+     # RUSTFS_OBS_LOGGER_LEVEL: error
+     # RUSTFS_OBS_LOG_DIRECTORY: "/tmp/log/rustfs/"
+      #RUSTFS_VOLUMES: "http://node{1...4}:9000/data/rustfs{0...3}"
+
+      RUSTFS_ACCESS_KEY: "rustfs"
+      RUSTFS_SECRET_KEY: "rustfs"
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_VOLUMES: "http://rustfs{1...4}:9000/data/rustfs0"
+
+      #Bypass error(local erasure endpoints must use distinct physical disks) because this project is being tested locally
+      #RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
+    
+    restart: unless-stopped
+    volumes:
+      - rustfs-1-data:/data
+
+  #rustfs node 2
+  node2:
+    image: rustfs/rustfs:latest
+    container_name: node-2
+    networks:
+      - final-network
+    hostname: node2
+
+    environment:
+      RUSTFS_ACCESS_KEY: "rustfs"
+      RUSTFS_SECRET_KEY: "rustfspw"
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+      RUSTFS_OBS_LOG_DIRECTORY: "/tmp/log/rustfs/"
+      RUSTFS_VOLUMES: "http://node{1...4}:9000/data/rustfs{0...3}"
+
+      RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
+
+    restart: unless-stopped
+    volumes:
+      - rustfs-2-data:/data
+
+  #rustfs node 3
+  node3:
+    image: rustfs/rustfs:latest
+    container_name: node-3
+    networks:
+      - final-network
+    hostname: node3
+
+    environment:
+      RUSTFS_ACCESS_KEY: "rustfs"
+      RUSTFS_SECRET_KEY: "rustfspw"
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+      RUSTFS_OBS_LOG_DIRECTORY: "/tmp/log/rustfs/"
+      RUSTFS_VOLUMES: "http://node{1...4}:9000/data/rustfs{0...3}"
+
+      RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
+
+    restart: unless-stopped
+    volumes:
+      - rustfs-3-data:/data
+
+  #rustfs node 4
+  node4:
+    image: rustfs/rustfs:latest
+    container_name: node-4
+    networks:
+      - final-network
+    hostname: node4
+
+    environment:
+      RUSTFS_ACCESS_KEY: "rustfs"
+      RUSTFS_SECRET_KEY: "rustfspw"
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+      RUSTFS_OBS_LOG_DIRECTORY: "/tmp/log/rustfs/"
+      RUSTFS_VOLUMES: "http://node{1...4}:9000/data/rustfs{0...3}"
+
+      RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
+
+    restart: unless-stopped
+    volumes:
+      - rustfs-4-data:/data        
+volumes:
+  rustfs-1-data:
+  rustfs-2-data:
+  rustfs-3-data:
+  rustfs-4-data:
+
+networks:
+  final-network:
+    external: true

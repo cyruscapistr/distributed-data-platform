@@ -1,0 +1,36 @@
+{
+  "name": "iceberg-sink",
+  "config": {
+    "connector.class": "org.apache.iceberg.connect.IcebergSinkConnector",
+    "tasks.max": "1",
+
+    "topics": "postgres.public.activities,postgres.public.female_time_all,postgres.public.male_time_all,postgres.public.female_time_weekday,postgres.public.male_time_weekday,postgres.public.female_time_weekend,postgres.public.male_time_weekend",
+    "iceberg.tables": "bronze.activities,bronze.female_time_all,bronze.male_time_all,bronze.female_time_weekday,bronze.male_time_weekday,bronze.female_time_weekend,bronze.male_time_weekend",
+
+    "iceberg.tables.auto-create-enabled": "true",
+    "iceberg.tables.evolve-schema-enabled": "true",
+
+    "iceberg.tables.write-props.write.format": "parquet",
+    "iceberg.tables.write-props.write.target-file-size-bytes": "134217728",
+
+    "iceberg.catalog.type": "rest",
+    "iceberg.catalog.uri": "http://iceberg-rest:8181",
+    "iceberg.catalog.warehouse": "s3://warehouse/",
+    "iceberg.catalog.io-impl": "org.apache.iceberg.aws.s3.S3FileIO",
+    "iceberg.catalog.s3.endpoint": "http://rustfs:9000",
+    "iceberg.catalog.s3.path-style-access": "true",
+    "iceberg.catalog.s3.access-key-id": "rustfsadmin",
+    "iceberg.catalog.s3.secret-access-key": "rustfsadmin",
+    "iceberg.catalog.s3.region": "us-east-1",
+
+    "iceberg.control.commit.interval-ms": "60000",
+    "iceberg.control.commit.timeout-ms": "90000",
+    "iceberg.control.topic": "control-iceberg",
+    "iceberg.control.group-id-prefix": "iceberg-sink",
+
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false"
+  }
+}
