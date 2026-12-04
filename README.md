@@ -211,3 +211,78 @@ docker compose down
 Stop and remove containers and remove data volumes
 docker compose down -v
 ```
+
+## RustFS Multi-Node setup
+
+The RustFS cluster consists of four server containers (node1 - node4), as RustFS
+requires a minimum of four server to safely start a distributed object storage cluster.
+
+Reference: https://docs.rustfs.com/en/installation/linux/multiple-node-multiple-disk
+
+## 1. Create Docker containers
+```
+cd rustfs
+
+Create and start containers
+docker compose up -d
+
+Check containers are running
+docker compose ps
+
+There should be four running RustFS containers (node1 - node4).
+```
+
+## Connect to the RustFS console
+
+```
+[http://localhost:9000](http://localhost:9000)
+
+Log in using the access key and secret key configured in docker-compose.yml (Account: 'rustfs', Key: 'rustfspw')
+```
+
+## Test object storage
+
+```
+In the RustFS web browser --> Create a bucket and name it
+
+Upload any file to the bucket
+
+Once the file is uploaded into the bucket... --> 'Actions' --> 'Download'
+Confirm that the file's contents are accessible and remain unchanged
+```
+
+## Test fault tolerance
+Stop one of the nodes in RustFS to simulate a server failure
+```
+docker stop hostname
+Ex: docker stop node-2
+```
+
+Check that the correct containers are running
+```
+docker compose ps
+```
+
+If the bucket still fetches the file, download the previously uploaded file in the bucket and verify its contents.
+
+Additionally, upload a new file in the bucket while a node is stopped and download that file to verify its contents.
+
+The purpose of this is to verify that RustFS cluster can continue performing read and write operations even
+when one of its nodes is offline. This presents the fault tolerance of our object storage system.
+
+Restart node functionality
+```
+docker start hostname
+Ex: docker start node-2
+```
+
+### Stop Docker containers
+```
+Stop and remove containers
+docker compose down
+
+Stop and remove containers and remove data volumes
+docker compose down -v
+
+Note: Only remove data volumes if you want to reset the RustFS cluster and delete all stored data for the sake of testing.
+```
