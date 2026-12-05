@@ -229,13 +229,13 @@ docker compose up -d
 Check containers are running
 docker compose ps
 
-There should be four running RustFS containers (node1 - node4).
+There should be four running RustFS containers (node-1 - node-4).
 ```
 
 ## Connect to the RustFS console
 
 ```
-[http://localhost:9000](http://localhost:9000)
+[http://localhost:9001](http://localhost:9001)
 
 Log in using the access key and secret key configured in docker-compose.yml (Account: 'rustfs', Key: 'rustfspw')
 ```
@@ -250,8 +250,22 @@ Upload any file to the bucket
 Once the file is uploaded into the bucket... --> 'Actions' --> 'Download'
 Confirm that the file's contents are accessible and remain unchanged
 ```
+## To enable versioning:
+**We can enable versioning when creating a bucket in the RustFS Browser**
+1. Open Buckets and select Create Bucket.
+2. Enter the bucket name.
+3. Enable Version.
+4. Select Create.
 
-## Test fault tolerance
+**To enable or stop versioning on an existing bucket**:
+1. Open Buckets, locate the bucket, and select Settings.
+2. Under Data Protection, locate Versioning.
+3. Enable versioning or suspend it as required.
+
+Reference: https://docs.rustfs.com/en/administration/data/object/versioning
+
+
+## Test fault tolerance and replication
 Stop one of the nodes in RustFS to simulate a server failure
 ```
 docker stop hostname
@@ -275,6 +289,25 @@ Restart node functionality
 docker start hostname
 Ex: docker start node-2
 ```
+## Test partitioning in RustFS
+```
+Check containers are running
+docker compose ps
+
+There should be four running RustFS containers (node-1 - node-4).
+```
+**Upload any file(s) to a bucket.**
+
+Inspect the data stored on each RustFS node (node-1 - node-4):
+```
+docker exec container_name ls -R /data
+
+Ex: docker exec node-1 ls -R /data
+Ex: docker exec node-2 ls -R /data
+```
+
+Verify that the uploaded data are distributed across all nodes
+
 
 ### Stop Docker containers
 ```
