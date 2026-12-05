@@ -1,0 +1,68 @@
+services:
+  minio1:
+    image: cgr.dev/chainguard/minio
+    container_name: minio1
+    ports:
+      - "9001:9000"
+      - "9091:9001"
+    networks:
+      - final-network
+    command: server http://minio{1...4}/data{1...2} --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: p@ssword
+    volumes:
+      - ./data/minio1/data1:/data1
+      - ./data/minio1/data2:/data2
+
+  minio2:
+    image: cgr.dev/chainguard/minio
+    container_name: minio2
+    networks:
+      - final-network
+    ports:
+      - "9002:9000"
+      - "9092:9001"
+    command: server http://minio{1...4}/data{1...2} --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: p@ssword
+    volumes:
+      - ./data/minio2/data1:/data1
+      - ./data/minio2/data2:/data2
+
+  minio3:
+    image: cgr.dev/chainguard/minio
+    container_name: minio3
+    networks:
+      - final-network
+    ports:
+      - "9003:9000"
+      - "9093:9001"
+    command: server http://minio{1...4}/data{1...2} --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: p@ssword
+    volumes:
+      - ./data/minio3/data1:/data1
+      - ./data/minio3/data2:/data2
+
+  minio4:
+    image: cgr.dev/chainguard/minio
+    container_name: minio4
+    networks:
+      - final-network
+    ports:
+      - "9004:9000"
+      - "9094:9001"
+    command: server http://minio{1...4}/data{1...2} --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: p@ssword
+    volumes:
+      - ./data/minio4/data1:/data1
+      - ./data/minio4/data2:/data2
+
+networks:
+  final-network:
+    external: true
