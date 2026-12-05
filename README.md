@@ -202,6 +202,64 @@ DELETE FROM activities WHERE actcode_code = 600080;
 
 In the consumer terminal, a JSON message appear. Look for for "op" value, which should be "d" for delete, and the "after" object, which should be null.
 ```
+## Minio
+### Create Docker containers
+```
+cd ..
+cd minio
+
+Create and start containers
+docker compose up -d
+
+Check containers are running
+docker compose ps
+```
+
+### Check minio health
+```
+curl.exe -i http://localhost:9000/minio/health/live
+Expect the following response: HTTP/1.1 200 OK
+```
+### Check minio readiness
+```
+curl.exe -i http://localhost:9000/minio/health/ready
+Expect the following response: HTTP/1.1 200 OK
+```
+
+### Create a minio client
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest alias set local http://minio-lb:9000 minio p@ssword
+```
+
+### Check minio cluster information
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info local
+```
+
+### Create a test bucket
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb local/test-bucket
+```
+
+### List all buckets
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest ls local
+```
+
+### Upload test.txt file into test-bucket
+```
+echo "Hello World!" | docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc -i cgr.dev/chainguard/minio-client:latest pipe local/test-bucket/test.txt
+```
+
+### Download test.txt file from test-bucket
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest cat local/test-bucket/test.txt
+```
+
+### Check minio cluster information again
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info local
+```
 
 ## Apache Iceberg
 
