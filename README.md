@@ -215,50 +215,69 @@ Check containers are running
 docker compose ps
 ```
 
-### Check minio health
-```
-curl.exe -i http://localhost:9000/minio/health/live
-Expect the following response: HTTP/1.1 200 OK
-```
-### Check minio readiness
-```
-curl.exe -i http://localhost:9000/minio/health/ready
-Expect the following response: HTTP/1.1 200 OK
-```
-
 ### Create a minio client
 ```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest alias set local http://minio-lb:9000 minio p@ssword
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest alias set lakehouse http://minio-lb:9000 minio p@ssword
 ```
 
 ### Check minio cluster information
 ```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info local
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info lakehouse
 ```
 
-### Create a test bucket
+### Create the bronze bucket
 ```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb local/test-bucket
-```
-
-### List all buckets
-```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest ls local
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb lakehouse/bronze
 ```
 
-### Upload test.txt file into test-bucket
+### Enable versioning
 ```
-echo "Hello World!" | docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc -i cgr.dev/chainguard/minio-client:latest pipe local/test-bucket/test.txt
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable lakehouse/bronze
 ```
 
-### Download test.txt file from test-bucket
+### Upload test.txt file into bronze bucket
 ```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest cat local/test-bucket/test.txt
+echo "Hello World!" | docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc -i cgr.dev/chainguard/minio-client:latest pipe lakehouse/bronze/test.txt
+```
+
+### Get stats about the object
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest stat lakehouse/bronze/test.txt
+
+Verify version and encryption
+```
+
+### Download test.txt file from bronze bucket
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest cat lakehouse/bronze/test.txt
 ```
 
 ### Check minio cluster information again
 ```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info local
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info lakehouse
+
+There should be one object in the bucket.
+```
+
+### Create the silver bucket
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb lakehouse/silver
+
+Enable versioning
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable lakehouse/silver
+```
+
+### Create the gold bucket
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb lakehouse/gold
+
+Enable versioning
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable lakehouse/gold
+```
+
+### List all buckets
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest ls lakehouse
 ```
 
 ## Apache Iceberg

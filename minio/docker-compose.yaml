@@ -8,6 +8,8 @@ services:
     environment:
       MINIO_ROOT_USER: minio
       MINIO_ROOT_PASSWORD: p@ssword
+      MINIO_KMS_SECRET_KEY: minio-key:mK0AMXEKYId3oC09aezeVYyFCgW6x7672scclW1rwJk=
+      MINIO_KMS_AUTO_ENCRYPTION: "on"
     volumes:
       - ./data/minio1/data1:/data1
       - ./data/minio1/data2:/data2
@@ -28,6 +30,8 @@ services:
     environment:
       MINIO_ROOT_USER: minio
       MINIO_ROOT_PASSWORD: p@ssword
+      MINIO_KMS_SECRET_KEY: minio-key:mK0AMXEKYId3oC09aezeVYyFCgW6x7672scclW1rwJk=
+      MINIO_KMS_AUTO_ENCRYPTION: "on"
     volumes:
       - ./data/minio2/data1:/data1
       - ./data/minio2/data2:/data2
@@ -48,6 +52,8 @@ services:
     environment:
       MINIO_ROOT_USER: minio
       MINIO_ROOT_PASSWORD: p@ssword
+      MINIO_KMS_SECRET_KEY: minio-key:mK0AMXEKYId3oC09aezeVYyFCgW6x7672scclW1rwJk=
+      MINIO_KMS_AUTO_ENCRYPTION: "on"
     volumes:
       - ./data/minio3/data1:/data1
       - ./data/minio3/data2:/data2
@@ -68,6 +74,8 @@ services:
     environment:
       MINIO_ROOT_USER: minio
       MINIO_ROOT_PASSWORD: p@ssword
+      MINIO_KMS_SECRET_KEY: minio-key:mK0AMXEKYId3oC09aezeVYyFCgW6x7672scclW1rwJk=
+      MINIO_KMS_AUTO_ENCRYPTION: "on"
     volumes:
       - ./data/minio4/data1:/data1
       - ./data/minio4/data2:/data2
