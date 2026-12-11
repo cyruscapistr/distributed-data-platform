@@ -217,12 +217,22 @@ docker compose ps
 
 ### Create a minio client
 ```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest alias set lakehouse http://minio-lb:9000 minio p@ssword
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest alias set local http://minio-lb:9000 minio p@ssword
 ```
 
 ### Check minio cluster information
 ```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info lakehouse
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info local
+```
+
+### Create the warehouse bucket
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb local/warehouse
+```
+
+### Enable versioning
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable local/warehouse
 ```
 
 ### Create the bronze bucket
@@ -292,6 +302,28 @@ docker compose up -d
 
 Check containers are running
 docker compose ps
+docker compose ps -a
+bootstrap should exit with 0
+```
+
+### List of schema
+```
+docker compose exec polaris-db psql -U polaris -d polaris -c "\dn"
+```
+
+### Create the catalog
+```
+docker compose exec polaris-cli polaris --host polaris --port 8181 catalogs create warehouse --type internal --storage-type s3 --default-base-location s3://warehouse/iceberg --allowed-location s3://warehouse/ --endpoint http://minio-lb:9000 --path-style-access --region us-east-1 --no-sts --no-kms
+```
+
+### Verify catalog was created
+```
+docker compose exec polaris-cli polaris --host polaris --port 8181 --realm POLARIS catalogs list
+```
+
+## Iceberg Connector
+```
+Connect kafka cluster with apache iceberg
 ```
 
 ### Stop Docker containers
