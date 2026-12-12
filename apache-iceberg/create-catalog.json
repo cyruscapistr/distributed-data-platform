@@ -1,0 +1,17 @@
+{
+  "catalog": {
+    "name": "polaris-catalog",
+    "type": "INTERNAL",
+    "readOnly": false,
+    "properties": {
+      "default-base-location": "s3://warehouse/"
+    },
+    "storageConfigInfo": {
+      "storageType": "S3",
+      "allowedLocations": ["s3://warehouse/"],
+      "endpoint": "http://minio-lb:9000",
+      "pathStyleAccess": true,
+      "region": "us-east-1"
+    }
+  }
+}

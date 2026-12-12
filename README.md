@@ -128,10 +128,16 @@ Exist postgres
 
 ## Kafka Cluster
 
+### Build the custom image
+```
+docker compose build debezium-connect
+this is for kafka sink connector (kafka->apache iceberg -> minio)
+```
+
 ### Create Docker containers
 ```
 cd ..
-cd kafka
+cd kafka-cluster
 
 Create and start containers
 docker compose up -d
@@ -202,53 +208,27 @@ DELETE FROM activities WHERE actcode_code = 600080;
 
 In the consumer terminal, a JSON message appear. Look for for "op" value, which should be "d" for delete, and the "after" object, which should be null.
 ```
-
-### Stop Docker containers
+## Minio
+### Create Docker containers
 ```
-Stop and remove containers
-docker compose down
-
-Stop and remove containers and remove data volumes
-docker compose down -v
-```
-
-## RustFS Multi-Node setup
-
-The RustFS cluster consists of four server containers (node1 - node4), as RustFS
-requires a minimum of four server to safely start a distributed object storage cluster.
-
-Reference: https://docs.rustfs.com/en/installation/linux/multiple-node-multiple-disk
-
-## 1. Create Docker containers
-```
-cd rustfs
+cd ..
+cd minio
 
 Create and start containers
 docker compose up -d
 
 Check containers are running
 docker compose ps
-
-There should be four running RustFS containers (node-1 - node-4).
 ```
 
-## Connect to the RustFS console
-
+### Create a minio client
 ```
-[http://localhost:9001](http://localhost:9001)
-
-Log in using the access key and secret key configured in docker-compose.yml (Account: 'rustfs', Key: 'rustfspw')
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest alias set local http://minio-lb:9000 minio p@ssword
 ```
 
-## Test object storage
-
+### Check minio cluster information
 ```
-In the RustFS web browser --> Create a bucket and name it
-
-Upload any file to the bucket
-
-Once the file is uploaded into the bucket... --> 'Actions' --> 'Download'
-Confirm that the file's contents are accessible and remain unchanged
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info local
 ```
 ## To enable versioning:
 **We can enable versioning when creating a bucket in the RustFS Browser**
@@ -257,37 +237,130 @@ Confirm that the file's contents are accessible and remain unchanged
 3. Enable Version.
 4. Select Create.
 
-**To enable or stop versioning on an existing bucket**:
-1. Open Buckets, locate the bucket, and select Settings.
-2. Under Data Protection, locate Versioning.
-3. Enable versioning or suspend it as required.
-
-Reference: https://docs.rustfs.com/en/administration/data/object/versioning
-
-
-## Test fault tolerance and replication
-Stop one of the nodes in RustFS to simulate a server failure
+### Create the warehouse bucket
 ```
-docker stop hostname
-Ex: docker stop node-2
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb local/warehouse
 ```
 
-Check that the correct containers are running
+### Enable versioning
 ```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable local/warehouse
+```
+
+the following test related and may be deleted later
+### Create the bronze bucket
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb lakehouse/bronze
+```
+
+### Enable versioning
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable lakehouse/bronze
+```
+
+### Upload test.txt file into bronze bucket
+```
+echo "Hello World!" | docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc -i cgr.dev/chainguard/minio-client:latest pipe lakehouse/bronze/test.txt
+```
+
+### Get stats about the object
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest stat lakehouse/bronze/test.txt
+
+Verify version and encryption
+```
+
+### Download test.txt file from bronze bucket
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest cat lakehouse/bronze/test.txt
+```
+
+### Check minio cluster information again
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info lakehouse
+
+There should be one object in the bucket.
+```
+
+### Create the silver bucket
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb lakehouse/silver
+
+Enable versioning
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable lakehouse/silver
+```
+
+### Create the gold bucket
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb lakehouse/gold
+
+Enable versioning
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable lakehouse/gold
+```
+
+### List all buckets
+```
+docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest ls lakehouse
+```
+
+## Apache Iceberg
+
+### Create Docker containers
+```
+cd ..
+cd apache-iceberg
+
+Create and start containers
+docker compose up -d
+
+Check containers are running
 docker compose ps
+docker compose ps -a
+bootstrap should exit with 0
 ```
 
-If the bucket still fetches the file, download the previously uploaded file in the bucket and verify its contents.
-
-Additionally, upload a new file in the bucket while a node is stopped and download that file to verify its contents.
-
-The purpose of this is to verify that RustFS cluster can continue performing read and write operations even
-when one of its nodes is offline. This presents the fault tolerance of our object storage system.
-
-Restart node functionality
+### check health
 ```
-docker start hostname
-Ex: docker start node-2
+curl.exe -s http://localhost:8182/q/health
+```
+
+### List of schema
+```
+docker compose exec polaris-db psql -U polaris -d polaris -c "\dn"
+```
+
+### get the token
+```
+curl.exe -s -X POST http://localhost:8181/api/catalog/v1/oauth/tokens -u root:p@ssword -d "grant_type=client_credentials" -d "scope=PRINCIPAL_ROLE:ALL"
+```
+
+### set the token
+```
+$env:TOKEN=add_token_value_here
+```
+
+### Create the catalog
+```
+curl.exe -s -X POST http://localhost:8181/api/management/v1/catalogs -H "Authorization: Bearer $env:TOKEN" -H "Content-Type: application/json" -d "@create-catalog.json"
+```
+
+### Create the namespace (bronze) for bronze
+```
+curl.exe -s -X POST http://localhost:8181/api/catalog/v1/polaris-catalog/namespaces -H "Authorization: Bearer $env:TOKEN" -H "Content-Type: application/json" -d '{\"namespace\": [\"bronze\"], \"properties\": {}}'
+```
+
+## Sink data into minio from kafka
+```
+Connect kafka cluster with apache iceberg
+```
+
+
+### Verify iceberg conntector exists
+```
+kafka containers are already running at this point
+
+curl.exe -s http://localhost:8083/connector-plugins
+Look for {"class":"org.apache.iceberg.connect.IcebergSinkConnector","type":"sink","version":"..."}
 ```
 ## Test partitioning in RustFS
 ```
@@ -316,6 +389,4 @@ docker compose down
 
 Stop and remove containers and remove data volumes
 docker compose down -v
-
-Note: Only remove data volumes if you want to reset the RustFS cluster and delete all stored data for the sake of testing.
 ```

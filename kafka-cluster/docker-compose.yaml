@@ -26,6 +26,13 @@ services:
       KAFKA_LOG_SEGMENT_BYTES: 1073741824
     volumes:
       - kafka-1-data:/var/lib/kafka/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   # kafka broker 2
   kafka-2:
@@ -54,6 +61,13 @@ services:
       KAFKA_LOG_SEGMENT_BYTES: 1073741824
     volumes:
       - kafka-2-data:/var/lib/kafka/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   # kafka broker 3
   kafka-3:
@@ -82,10 +96,20 @@ services:
       KAFKA_LOG_SEGMENT_BYTES: 1073741824
     volumes:
       - kafka-3-data:/var/lib/kafka/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   # set up debezium for cdc
   debezium-connect:
-    image: quay.io/debezium/connect:3.7.1.Final
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: debezium-iceberg:1.12.0
     container_name: debezium-connect
     ports:
       - "8083:8083"
@@ -93,7 +117,7 @@ services:
       - final-network
     environment:
       BOOTSTRAP_SERVERS: "kafka-1:19092,kafka-2:19092,kafka-3:19092"
-      GROUP_ID: 1
+      GROUP_ID: "1"
       CONFIG_STORAGE_TOPIC: connect-configs
       OFFSET_STORAGE_TOPIC: connect-offsets
       STATUS_STORAGE_TOPIC: connect-status
@@ -104,11 +128,15 @@ services:
       VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
       KEY_CONVERTER_SCHEMAS_ENABLE: "false"
       VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      KAFKA_CONNECT_PLUGINS_DIR: "/kafka/connect"
     restart: unless-stopped
     depends_on:
-      - kafka-1
-      - kafka-2
-      - kafka-3
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
 
 volumes:
   kafka-1-data:

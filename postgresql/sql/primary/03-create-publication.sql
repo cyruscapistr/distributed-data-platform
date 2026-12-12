@@ -1,5 +1,5 @@
 -- create replication user
-CREATE USER replicator WITH REPLICATION PASSWORD 'p@ssword';
+CREATE USER replicator WITH LOGIN REPLICATION PASSWORD 'p@ssword';
 
 -- Allow replication user to connect to db
 GRANT CONNECT ON DATABASE postgres TO replicator;
