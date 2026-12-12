@@ -128,6 +128,12 @@ Exist postgres
 
 ## Kafka Cluster
 
+### Build the custom image
+```
+docker compose build debezium-connect
+this is for kafka sink connector (kafka->apache iceberg -> minio)
+```
+
 ### Create Docker containers
 ```
 cd ..
@@ -235,6 +241,7 @@ docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/t
 docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable local/warehouse
 ```
 
+the following test related and may be deleted later
 ### Create the bronze bucket
 ```
 docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb lakehouse/bronze
@@ -306,97 +313,48 @@ docker compose ps -a
 bootstrap should exit with 0
 ```
 
+### check health
+```
+curl.exe -s http://localhost:8182/q/health
+```
+
 ### List of schema
 ```
 docker compose exec polaris-db psql -U polaris -d polaris -c "\dn"
 ```
 
+### get the token
+```
+curl.exe -s -X POST http://localhost:8181/api/catalog/v1/oauth/tokens -u root:p@ssword -d "grant_type=client_credentials" -d "scope=PRINCIPAL_ROLE:ALL"
+```
+
+### set the token
+```
+$env:TOKEN=add_token_value_here
+```
+
 ### Create the catalog
 ```
-docker compose exec polaris-cli polaris --host polaris --port 8181 catalogs create warehouse --type internal --storage-type s3 --default-base-location s3://warehouse/iceberg --allowed-location s3://warehouse/ --endpoint http://minio-lb:9000 --path-style-access --region us-east-1 --no-sts --no-kms
+curl.exe -s -X POST http://localhost:8181/api/management/v1/catalogs -H "Authorization: Bearer $env:TOKEN" -H "Content-Type: application/json" -d "@create-catalog.json"
 ```
 
-### Verify catalog was created
+### Create the namespace (bronze) for bronze
 ```
-docker compose exec polaris-cli polaris --host polaris --port 8181 --realm POLARIS catalogs list
+curl.exe -s -X POST http://localhost:8181/api/catalog/v1/polaris-catalog/namespaces -H "Authorization: Bearer $env:TOKEN" -H "Content-Type: application/json" -d '{\"namespace\": [\"bronze\"], \"properties\": {}}'
 ```
 
-## Iceberg Connector
+## Sink data into minio from kafka
 ```
 Connect kafka cluster with apache iceberg
 ```
 
-### Stop Docker containers
+
+### Verify iceberg conntector exists
 ```
-Stop and remove containers
-docker compose down
+kafka containers are already running at this point
 
-Stop and remove containers and remove data volumes
-docker compose down -v
-```
-
-## RustFS Multi-Node setup
-
-The RustFS cluster consists of four server containers (node1 - node4), as RustFS
-requires a minimum of four server to safely start a distributed object storage cluster.
-
-Reference: https://docs.rustfs.com/en/installation/linux/multiple-node-multiple-disk
-
-## 1. Create Docker containers
-```
-cd rustfs
-
-Create and start containers
-docker compose up -d
-
-Check containers are running
-docker compose ps
-
-There should be four running RustFS containers (node1 - node4).
-```
-
-## Connect to the RustFS console
-
-```
-[http://localhost:9000](http://localhost:9000)
-
-Log in using the access key and secret key configured in docker-compose.yml (Account: 'rustfs', Key: 'rustfspw')
-```
-
-## Test object storage
-
-```
-In the RustFS web browser --> Create a bucket and name it
-
-Upload any file to the bucket
-
-Once the file is uploaded into the bucket... --> 'Actions' --> 'Download'
-Confirm that the file's contents are accessible and remain unchanged
-```
-
-## Test fault tolerance
-Stop one of the nodes in RustFS to simulate a server failure
-```
-docker stop hostname
-Ex: docker stop node-2
-```
-
-Check that the correct containers are running
-```
-docker compose ps
-```
-
-If the bucket still fetches the file, download the previously uploaded file in the bucket and verify its contents.
-
-Additionally, upload a new file in the bucket while a node is stopped and download that file to verify its contents.
-
-The purpose of this is to verify that RustFS cluster can continue performing read and write operations even
-when one of its nodes is offline. This presents the fault tolerance of our object storage system.
-
-Restart node functionality
-```
-docker start hostname
-Ex: docker start node-2
+curl.exe -s http://localhost:8083/connector-plugins
+Look for {"class":"org.apache.iceberg.connect.IcebergSinkConnector","type":"sink","version":"..."}
 ```
 
 ### Stop Docker containers
@@ -406,6 +364,4 @@ docker compose down
 
 Stop and remove containers and remove data volumes
 docker compose down -v
-
-Note: Only remove data volumes if you want to reset the RustFS cluster and delete all stored data for the sake of testing.
 ```

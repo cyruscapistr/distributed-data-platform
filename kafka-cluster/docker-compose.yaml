@@ -106,7 +106,10 @@ services:
 
   # set up debezium for cdc
   debezium-connect:
-    image: quay.io/debezium/connect:3.7.1.Final
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: debezium-iceberg:1.12.0
     container_name: debezium-connect
     ports:
       - "8083:8083"
@@ -125,6 +128,7 @@ services:
       VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
       KEY_CONVERTER_SCHEMAS_ENABLE: "false"
       VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      KAFKA_CONNECT_PLUGINS_DIR: "/kafka/connect"
     restart: unless-stopped
     depends_on:
       kafka-1:

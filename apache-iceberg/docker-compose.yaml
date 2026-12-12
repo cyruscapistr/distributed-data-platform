@@ -45,8 +45,8 @@ services:
     networks:
       - final-network
     ports:
-      - "8181:8181"
-      - "8182:8182"
+      - "8181:8181" # API port
+      - "8182:8182" # health/metrics port
     environment:
       POLARIS_PERSISTENCE_TYPE: relational-jdbc
       POLARIS_PERSISTENCE_RELATIONAL_JDBC_DATABASE_TYPE: postgresql
@@ -70,23 +70,6 @@ services:
       timeout: 5s
       retries: 10
       start_period: 60s
-
-  polaris-cli:
-    image: python:3.12.16-slim
-    container_name: polaris-cli
-    networks:
-      - final-network
-    environment:
-      CLIENT_ID: root
-      CLIENT_SECRET: "p@ssword"
-      REALM: POLARIS
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - pip install --no-cache-dir apache-polaris==1.9.1 && tail -f /dev/null
-    depends_on:
-      polaris:
-        condition: service_healthy
-    restart: unless-stopped
 
 volumes:
   polaris-db-data:

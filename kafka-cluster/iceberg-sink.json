@@ -1,0 +1,29 @@
+{
+  "name": "iceberg-sink",
+  "config": {
+    "connector.class": "org.apache.iceberg.connect.IcebergSinkConnector",
+    "tasks.max": "1",
+    "topics": "postgres.public.activities,postgres.public.female_time_all,postgres.public.male_time_all,postgres.public.female_time_weekday,postgres.public.male_time_weekday,postgres.public.female_time_weekend,postgres.public.male_time_weekend",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter.schemas.enable": "false",
+    
+    "iceberg.tables": "bronze.activities,bronze.female_time_all,bronze.male_time_all,bronze.female_time_weekday,bronze.male_time_weekday,bronze.female_time_weekend,bronze.male_time_weekend",
+    "iceberg.tables.auto-create-enabled": "true",
+    "iceberg.tables.evolve-schema-enabled": "true",
+    
+    "iceberg.catalog.type": "rest",
+    "iceberg.catalog.uri": "http://polaris:8181/api/catalog",
+    "iceberg.catalog.credential": "root:p@ssword",
+    "iceberg.catalog.scope": "PRINCIPAL_ROLE:ALL",
+    "iceberg.catalog.warehouse": "polaris-catalog",
+    
+    "iceberg.catalog.io-impl": "org.apache.iceberg.aws.s3.S3FileIO",
+    "iceberg.catalog.s3.endpoint": "http://minio-lb:9000",
+    "iceberg.catalog.s3.access-key-id": "minio",
+    "iceberg.catalog.s3.secret-access-key": "p@ssword",
+    "iceberg.catalog.s3.path-style-access": "true",
+    "iceberg.catalog.client.region": "us-east-1"
+  }
+}
