@@ -2,6 +2,12 @@
 
 ## PostgreSQL
 
+### Create network in Docker
+```
+Only do this one time.
+docker network create final-network
+```
+
 ### Create Docker containers
 ```
 cd postgresql
@@ -11,13 +17,6 @@ docker compose up -d
 
 Check containers are running
 docker compose ps
-```
-
-### Create network in Docker
-```
-docker network create final-network
-
-NOTE: Only do this once.
 ```
 
 ### Connect to postgres-primary
@@ -128,16 +127,13 @@ Exist postgres
 
 ## Kafka Cluster
 
-### Build the custom image
-```
-docker compose build debezium-connect
-this is for kafka sink connector (kafka->apache iceberg -> minio)
-```
-
 ### Create Docker containers
 ```
 cd ..
 cd kafka-cluster
+
+Build the custom debezium-connect image one time
+docker compose build debezium-connect
 
 Create and start containers
 docker compose up -d
@@ -160,14 +156,14 @@ docker compose exec kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server ka
 There should be no topics related to postgres.
 ```
 
-### Register the connector
+### Register the connector for postgres
 ```
 curl.exe -X POST -H "Content-Type: application/json" --data @postgres-connector.json http://localhost:8083/connectors
 ```
 
 ### Verify the connector is running
 ```
-curl http://localhost:8083/connectors/postgres-connector/status
+curl.exe http://localhost:8083/connectors/postgres-connector/status
 ```
 ### List all topics
 ```
@@ -196,17 +192,17 @@ docker exec -it postgres-primary psql -U postgres -d postgres
 Insert a record in the activities table
 INSERT INTO activities (actcode_code, actcode_text) VALUES (600080, 'test');
 
-In the consumer terminal, a JSON message appear. Look for "op" value, which should be "c" for create, and the "after" object, which is the new state of the row in the message.
+In the consumer terminal, a JSON message appear. Look for "op" value, which should be "c" for create.
 
 Update the created record in the activities table
 UPDATE activities SET actcode_text = 'cdc test' WHERE actcode_code = 600080;
 
-In the consumer terminal, a JSON message appear. Look for for "op" value, which should be "u" for update, and the "after" object, which is the new state of the row in the message.
+In the consumer terminal, a JSON message appear. Look for for "op" value, which should be "u" for update.
 
 Delete the created record in the activities table
 DELETE FROM activities WHERE actcode_code = 600080;
 
-In the consumer terminal, a JSON message appear. Look for for "op" value, which should be "d" for delete, and the "after" object, which should be null.
+In the consumer terminal, a JSON message appear. Look for for "op" value, which should be "d" for delete.
 ```
 ## Minio
 ### Create Docker containers
@@ -236,65 +232,9 @@ docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/t
 docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb local/warehouse
 ```
 
-### Enable versioning
+### Enable versioning on the bucket
 ```
 docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable local/warehouse
-```
-
-the following test related and may be deleted later
-### Create the bronze bucket
-```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb lakehouse/bronze
-```
-
-### Enable versioning
-```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable lakehouse/bronze
-```
-
-### Upload test.txt file into bronze bucket
-```
-echo "Hello World!" | docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc -i cgr.dev/chainguard/minio-client:latest pipe lakehouse/bronze/test.txt
-```
-
-### Get stats about the object
-```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest stat lakehouse/bronze/test.txt
-
-Verify version and encryption
-```
-
-### Download test.txt file from bronze bucket
-```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest cat lakehouse/bronze/test.txt
-```
-
-### Check minio cluster information again
-```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info lakehouse
-
-There should be one object in the bucket.
-```
-
-### Create the silver bucket
-```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb lakehouse/silver
-
-Enable versioning
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable lakehouse/silver
-```
-
-### Create the gold bucket
-```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest mb lakehouse/gold
-
-Enable versioning
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest version enable lakehouse/gold
-```
-
-### List all buckets
-```
-docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest ls lakehouse
 ```
 
 ## Apache Iceberg
@@ -309,52 +249,40 @@ docker compose up -d
 
 Check containers are running
 docker compose ps
-docker compose ps -a
-bootstrap should exit with 0
 ```
 
-### check health
-```
-curl.exe -s http://localhost:8182/q/health
-```
-
-### List of schema
-```
-docker compose exec polaris-db psql -U polaris -d polaris -c "\dn"
-```
-
-### get the token
+### Get the token to create the catalog
 ```
 curl.exe -s -X POST http://localhost:8181/api/catalog/v1/oauth/tokens -u root:p@ssword -d "grant_type=client_credentials" -d "scope=PRINCIPAL_ROLE:ALL"
 ```
 
-### set the token
+### Set the token as an environment variable
 ```
 $env:TOKEN=add_token_value_here
 ```
 
-### Create the catalog
+### Create the polaris-catalog
 ```
 curl.exe -s -X POST http://localhost:8181/api/management/v1/catalogs -H "Authorization: Bearer $env:TOKEN" -H "Content-Type: application/json" -d "@create-catalog.json"
 ```
 
-### Create the namespace (bronze) for bronze
+### Create the namespace (bronze) for polaris-catalog
 ```
 curl.exe -s -X POST http://localhost:8181/api/catalog/v1/polaris-catalog/namespaces -H "Authorization: Bearer $env:TOKEN" -H "Content-Type: application/json" -d '{\"namespace\": [\"bronze\"], \"properties\": {}}'
 ```
-
-## Sink data into minio from kafka
+### Verify IcebergSinkConnector exists
 ```
-Connect kafka cluster with apache iceberg
-```
-
-
-### Verify iceberg conntector exists
-```
-kafka containers are already running at this point
+cd ..
+cd kafka-cluster
 
 curl.exe -s http://localhost:8083/connector-plugins
-Look for {"class":"org.apache.iceberg.connect.IcebergSinkConnector","type":"sink","version":"..."}
+
+Look for org.apache.iceberg.connect.IcebergSinkConnector
+```
+
+### Register the connector for kafka
+```
+curl.exe -X POST -H "Content-Type: application/json" --data "@iceberg-sink.json" http://localhost:8083/connectors
 ```
 
 ### Stop Docker containers
