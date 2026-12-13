@@ -24,6 +24,10 @@
     "iceberg.catalog.s3.access-key-id": "minio",
     "iceberg.catalog.s3.secret-access-key": "p@ssword",
     "iceberg.catalog.s3.path-style-access": "true",
-    "iceberg.catalog.client.region": "us-east-1"
+    "iceberg.catalog.client.region": "us-east-1",
+
+    "iceberg.control.commit.interval-ms": "300000",
+    "iceberg.control.commit.timeout-ms": "300000",
+    "iceberg.tables.write-props.write.target-file-size-bytes": "268435456"
   }
 }
