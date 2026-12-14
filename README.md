@@ -276,6 +276,12 @@ curl.exe -s -X POST http://localhost:8181/api/management/v1/catalogs -H "Authori
 ```
 curl.exe -s -X POST http://localhost:8181/api/catalog/v1/polaris-catalog/namespaces -H "Authorization: Bearer $env:TOKEN" -H "Content-Type: application/json" -d '{\"namespace\": [\"bronze\"], \"properties\": {}}'
 ```
+
+### Verify catalog was created
+```
+curl.exe -s http://localhost:8181/api/management/v1/catalogs -H "Authorization: Bearer $env:TOKEN" -H "Polaris-Realm: POLARIS"
+```
+
 ### Verify IcebergSinkConnector exists
 ```
 cd ..
@@ -309,6 +315,40 @@ Ex: docker exec node-2 ls -R /data
 
 Verify that the uploaded data are distributed across all nodes
 
+
+### Verify the connector is running
+```
+curl.exe http://localhost:8083/connectors/postgres-connector/status
+```
+
+## Trino
+
+### Create Docker containers
+```
+cd ..
+cd trino
+
+Create and start containers
+docker compose up -d
+
+Check containers are running
+docker compose ps
+```
+
+### Connect to trino cli
+```
+docker exec -it trino trino
+```
+
+### Test trino
+```
+SHOW CATALOGS;
+SHOW SCHEMAS FROM iceberg;
+SHOW TABLES FROM iceberg.bronze;
+SELECT * FROM iceberg.bronze.activities LIMIT 5;
+SELECT payload.actcode_code, payload.actcode_text FROM iceberg.bronze.activities LIMIT 5;
+exit
+```
 
 ### Stop Docker containers
 ```
