@@ -1,14 +1,16 @@
 services:
   dbt:
-    build: ./dbt
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: dbt
     networks:
       - final-network
     volumes:
-      - ./dbt:/dbt
-      - ./dbt/profiles.yml:/root/.dbt/profiles.yml
+      - .:/dbt
+      - ./profiles.yml:/root/.dbt/profiles.yml
     restart: "no"
 
 networks:
   final-network:
-    external: true   
+    external: true

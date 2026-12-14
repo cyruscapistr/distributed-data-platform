@@ -177,15 +177,11 @@ There should be seven topics related to postgres.
 docker exec kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:19092 --describe --topic postgres.public.female_time_all
 ```
 
-### Start a Kafka consumer for postgres.public.activities
-```
-docker exec -it kafka-1 /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka-1:19092 --topic postgres.public.activities --from-beginning
-
-This command connects to Kafka and subscribes to the postgres.public.activities topic, displaying all messages as they arrive.
-```
-
 ### Test CDC
 ```
+Start a Kafka consumer for postgres.public.activities
+docker exec -it kafka-1 /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka-1:19092 --topic postgres.public.activities --from-beginning
+
 Connect to postgres-primary in a new terminal
 docker exec -it postgres-primary psql -U postgres -d postgres
 
@@ -204,6 +200,7 @@ DELETE FROM activities WHERE actcode_code = 600080;
 
 In the consumer terminal, a JSON message appear. Look for for "op" value, which should be "d" for delete.
 ```
+
 ## Minio
 ### Create Docker containers
 ```
@@ -281,9 +278,8 @@ curl.exe -s http://localhost:8181/api/management/v1/catalogs -H "Authorization: 
 cd ..
 cd kafka-cluster
 
-curl.exe -s http://localhost:8083/connector-plugins
-
 Look for org.apache.iceberg.connect.IcebergSinkConnector
+curl.exe -s http://localhost:8083/connector-plugins
 ```
 
 ### Register the connector for kafka
@@ -323,6 +319,28 @@ SHOW TABLES FROM iceberg.bronze;
 SELECT * FROM iceberg.bronze.activities LIMIT 5;
 SELECT payload.actcode_code, payload.actcode_text FROM iceberg.bronze.activities LIMIT 5;
 exit
+```
+
+## dbt
+
+```
+cd ..
+cd dbt
+
+Build the custom dbt-trino image one time
+docker compose build dbt
+```
+
+### Create silver and gold iceberg tables
+```
+docker compose run --rm dbt run
+```
+
+### Test trino
+```
+SELECT * FROM iceberg.silver_silver.activities LIMIT 10;
+SELECT * FROM iceberg.silver_silver.time_spent LIMIT 10;
+SELECT * FROM iceberg.silver_gold.activity_summary LIMIT 5;
 ```
 
 ### Stop Docker containers

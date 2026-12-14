@@ -1,5 +1,0 @@
-include:
-  - postgres/docker-compose.yml
-  - kafka/docker-compose.yml
-  - minio/docker-compose.yml
-  - apache-iceberg/docker-compose.yml

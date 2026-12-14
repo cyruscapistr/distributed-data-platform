@@ -3,7 +3,7 @@
     materialized='table',
     properties={
       "format": "'PARQUET'",
-      "partitioning": "ARRAY['year', 'actcode_code']"
+      "partitioning": "ARRAY['year']"
     }
 ) }}
 
