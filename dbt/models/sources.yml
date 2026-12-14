@@ -1,9 +1,7 @@
-version: 2
-
 sources:
-  - name: polaris
-    database: polaris
+  - name: bronze
     schema: bronze
+    database: iceberg
     tables:
       - name: activities
       - name: female_time_all
