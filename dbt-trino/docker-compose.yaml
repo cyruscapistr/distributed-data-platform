@@ -1,0 +1,31 @@
+services:
+  trino:
+    image: trinodb/trino:483
+    container_name: trino
+    networks:
+      - final-network
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./trino/catalog:/etc/trino/catalog
+    depends_on:
+      polaris:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dbt:
+    build: ./dbt
+    container_name: dbt
+    networks:
+      - final-network
+    volumes:
+      - ./dbt:/dbt
+    working_dir: /dbt
+    depends_on:
+      trino:
+        condition: service_started
+    command: ["dbt", "run"]
+
+networks:
+  final-network:
+    external: true

@@ -1,0 +1,15 @@
+services:
+  trino:
+    image: trinodb/trino:484
+    container_name: trino
+    ports:
+      - "8080:8080"
+    networks:
+      - final-network
+    volumes:
+      - ./catalog:/etc/trino/catalog
+    restart: unless-stopped
+
+networks:
+  final-network:
+    external: true

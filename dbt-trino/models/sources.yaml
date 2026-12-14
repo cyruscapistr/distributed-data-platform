@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: polaris
+    database: polaris
+    schema: bronze
+    tables:
+      - name: activities
+      - name: female_time_all
+      - name: male_time_all
+      - name: female_time_weekday
+      - name: male_time_weekday
+      - name: female_time_weekend
+      - name: male_time_weekend
