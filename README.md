@@ -223,12 +223,6 @@ docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/t
 ```
 docker run --rm --network final-network -v "$PWD/mc:/tmp/mc" -e MC_CONFIG_DIR=/tmp/mc cgr.dev/chainguard/minio-client:latest admin info local
 ```
-## To enable versioning:
-**We can enable versioning when creating a bucket in the RustFS Browser**
-1. Open Buckets and select Create Bucket.
-2. Enter the bucket name.
-3. Enable Version.
-4. Select Create.
 
 ### Create the warehouse bucket
 ```
@@ -292,25 +286,6 @@ curl.exe -s http://localhost:8083/connector-plugins
 ```
 curl.exe -X POST -H "Content-Type: application/json" --data "@iceberg-sink.json" http://localhost:8083/connectors
 ```
-## Test partitioning in RustFS
-```
-Check containers are running
-docker compose ps
-
-There should be four running RustFS containers (node-1 - node-4).
-```
-**Upload any file(s) to a bucket.**
-
-Inspect the data stored on each RustFS node (node-1 - node-4):
-```
-docker exec container_name ls -R /data
-
-Ex: docker exec node-1 ls -R /data
-Ex: docker exec node-2 ls -R /data
-```
-
-Verify that the uploaded data are distributed across all nodes
-
 
 ### Verify the connector is running
 ```
